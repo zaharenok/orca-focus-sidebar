@@ -336,7 +336,9 @@ export default function activate(orca: OrcaWorkerApi): () => void {
   const interval = setInterval(() => {
     void runAutoSync()
   }, 60_000)
-  interval.unref?.()
+  // Node timers carry `unref`; the DOM lib types setInterval as a bare `number`.
+  const nodeTimer = interval as unknown as { unref?: () => void }
+  nodeTimer.unref?.()
 
   // Initial sync on startup
   void runAutoSync()

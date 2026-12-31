@@ -1,14 +1,93 @@
-# Focus Sidebar
+# Focus Sidebar for Orca
 
-A right-sidebar panel (`src/panel.tsx`) and the plugin's own worker (`src/worker.ts`). The panel asks with `plugin.request`, the worker answers with `orca.panels.handle`, keeps the total in `orca.storage` and tells every open panel with `orca.panels.post`; `src/protocol.ts` types both sides. Orca transpiles both files when they load, so there is no build step: save and the panel or worker reloads (a worker reload drops its in-memory state, so keep what must last in storage). `orca plugin test .` runs `src/panel.test.tsx` and `src/worker.test.ts` in Node with `orca/testing`, and `orca plugin check .` renders the panel with the worker in each `src/panel.check.ts` scenario; `npx tsc -p .` type-checks against the typings `orca plugin types .` writes to `.orca/types/`. With the folder loaded, `orca plugin dev request . counter.add --data '{"by":1}'` calls the worker as the panel does.
+**Auto-hide sleeping projects in Orca's left sidebar — and keep an activity-sorted view of everything you actually work on.**
 
-## Develop
+![Focus Sidebar panel](docs/screenshot.png)
+
+If your Orca sidebar has grown into a wall of projects nobody has touched for weeks, this plugin cleans it up:
+
+- **Auto-hide** — projects with no active agent, no unread threads and no recent activity are hidden from the left sidebar automatically, exactly like Orca's own *Hide Project*.
+- **Auto-show** — the moment something happens in a hidden project (an agent starts, a thread gets unread), it comes back on its own.
+- **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group.
+- **Status bar + commands** — a `Focus` status-bar counter and three Command Palette commands, so you never have to open the panel for the common moves.
+
+## Install
 
 ```sh
-orca plugin validate .
-orca plugin dev watch .    # loads this folder into Orca and prints its logs and reloads; Ctrl-C unloads it
+orca plugin install zaharenok/orca-focus-sidebar
 ```
 
-Orca names the publisher after where the plugin is installed from: the GitHub or GitLab owner of
-its repository, or `local` for a folder. See
-https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md.
+Orca asks for approval before a plugin that runs code may start — review the listed access and re-run the `--approve` command Orca prints:
+
+```sh
+orca plugin install zaharenok/orca-focus-sidebar --approve ap1-…
+```
+
+Requires Orca with plugin support (Host API 1.9+ for hiding projects programmatically). Already-running installs keep working across updates.
+
+## How it works
+
+The plugin's worker listens to `agent.status.changed` and `workspace.created/removed/changed`, plus a once-a-minute timer for the time-based threshold, and recomputes which projects are sleeping:
+
+- A project is **active** if any of its workspaces has a working agent, needs permission, has unread threads, or saw activity within the threshold.
+- Everything else is **sleeping**. With auto-hide on, sleeping projects get hidden from the sidebar; with *auto-show* on (default), they return as soon as they become active again.
+
+The panel just renders that snapshot: projects sorted by urgency, then by last activity, with sleeping ones grouped at the bottom. Clicking a workspace opens it (`workspace.open`); the `Hide`/`Show` buttons per project do what Orca's own *Hide Project* does — view-only, your terminals and agents keep running.
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `autoHide` | off | Hide sleeping projects from the left sidebar automatically. |
+| `autoUnhide` | on | Show a project again as soon as it becomes active. |
+| `inactiveHours` | 24 | Hours without activity before a project counts as sleeping. `0` = only live/unread workspaces are active. |
+
+The panel exposes all three: the **Auto-hide** switch, the **Sleeping after** threshold (`Live only`, `2h`, `12h`, `24h`, `3d`, `7d`), and one-click **Hide sleeping** / **Show all** buttons.
+
+## Commands
+
+Open the Command Palette (`Cmd/Ctrl+Shift+P`) and type "Focus":
+
+- `Focus Sidebar: Hide Sleeping Projects`
+- `Focus Sidebar: Show All Projects`
+- `Focus Sidebar: Toggle Auto-Hide Sleeping Projects`
+
+The status-bar `Focus` item shows `Focus: N active · M hidden` (or `Focus: Off`) and toggles auto-hide on click.
+
+## What it can access
+
+The plugin asks for exactly what it needs, and Orca shows the full list before install:
+
+| Capability | Why |
+| --- | --- |
+| `workspace:read`, `agent:read` | Read your projects, workspaces and agent status; get notified when they change. |
+| `workspace:write` | Hide/show projects in the sidebar (`project.setHidden`), open workspaces (`workspace.open`). |
+| `settings:own`, `storage:own` | Store its own settings (threshold, auto-hide). |
+| Trusted worker | Run its own Node.js process on the Orca host. |
+
+Nothing leaves your machine; there is no network access and no telemetry.
+
+## Development
+
+```sh
+orca plugin validate .   # manifest + structure
+orca plugin check .      # renders each panel scenario in src/panel.check.ts
+npx -y -p typescript tsc -p .   # type-check against `orca plugin types` output in .orca/types
+orca plugin dev watch .  # load this folder as a dev plugin, stream logs, hot-reload
+```
+
+There is no build step: Orca transpiles `src/worker.ts` and `src/panel.tsx` when it loads them. `src/protocol.ts` types the requests both sides speak.
+
+Orca names the publisher from where the plugin is installed from (the GitHub owner for a repository install). Plugin authoring reference: https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md
+
+## Uninstall
+
+```sh
+orca plugin uninstall zaharenok.orca-focus-sidebar
+```
+
+Hidden projects stay hidden after uninstall — run *Show all* (or use Orca's **Hidden projects** list) before removing it if you want them back first.
+
+## License
+
+[MIT](LICENSE)
