@@ -2,6 +2,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import type {
   FocusSettings,
   FocusSnapshot,
+  MachineSummary,
   ProjectSummary,
   WorkspaceSummary
 } from './protocol'
@@ -149,9 +150,43 @@ export default function activate(orca: OrcaWorkerApi): () => void {
     activeProjects.sort(sortProjects)
     sleepingProjects.sort(sortProjects)
 
+    const hostKey = (h: string | null | undefined): string =>
+      !h || h === 'local' ? 'local' : h
+    const skippedHosts = new Map<string, string>()
+    for (const s of wsRes.skippedHosts ?? []) skippedHosts.set(hostKey(s.hostId), s.reason)
+
+    const projectCountByHost = new Map<string, number>()
+    for (const p of projectRes.projects) {
+      const k = hostKey(p.hostId)
+      projectCountByHost.set(k, (projectCountByHost.get(k) ?? 0) + 1)
+    }
+
+    const machineKeys = new Set<string>(['local'])
+    for (const k of projectCountByHost.keys()) machineKeys.add(k)
+    for (const w of wsRes.workspaces) machineKeys.add(hostKey(w.hostId))
+    for (const k of skippedHosts.keys()) machineKeys.add(k)
+
+    const machines: MachineSummary[] = [...machineKeys].map((k) => {
+      const offlineReason = skippedHosts.get(k) ?? null
+      return {
+        hostId: k,
+        label: hostLabel(k),
+        connected: offlineReason === null,
+        offlineReason,
+        projectCount: projectCountByHost.get(k) ?? 0,
+        activeProjects: activeProjects.filter((p) => hostKey(p.hostId) === k).length
+      }
+    })
+    machines.sort((a, b) => {
+      if (a.hostId === 'local') return -1
+      if (b.hostId === 'local') return 1
+      return a.label.localeCompare(b.label)
+    })
+
     return {
       activeProjects,
       sleepingProjects,
+      machines,
       settings,
       hiddenCount,
       totalProjects: projectRes.projects.length

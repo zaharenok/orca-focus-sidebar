@@ -6,6 +6,7 @@ import {
   EmptyState,
   Heading,
   IconButton,
+  Image,
   List,
   ListItem,
   plugin,
@@ -125,7 +126,18 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
     <Stack gap="xs">
       <Row justify="between" align="center" gap="xs">
         <Row gap="xs" align="center">
-          <Text weight="semibold" size="sm" truncate>
+          <Image
+            src={
+              (proj.hostId ?? '').startsWith('ssh:')
+                ? 'assets/machine-ssh.png'
+                : (proj.hostId ?? '').startsWith('runtime:')
+                  ? 'assets/machine-runtime.png'
+                  : 'assets/machine-local.png'
+            }
+            alt=""
+            size="xs"
+          />
+          <Text weight="semibold" size="md" truncate>
             {proj.name}
           </Text>
           <Badge tone="neutral">{proj.hostLabel}</Badge>
@@ -246,6 +258,40 @@ export default function Panel() {
       </Stack>
 
       <Separator />
+
+      <Stack gap="xs">
+        <Row justify="between" align="center">
+          <Heading level={3}>Machines</Heading>
+          <Badge tone="accent">{String(data.machines.length)}</Badge>
+        </Row>
+        <Row gap="md" wrap align="center">
+          {data.machines.map((m) => (
+            <Row key={m.hostId} gap="xs" align="center">
+              <Image
+                src={
+                  m.hostId.startsWith('ssh:')
+                    ? 'assets/machine-ssh.png'
+                    : m.hostId.startsWith('runtime:')
+                      ? 'assets/machine-runtime.png'
+                      : 'assets/machine-local.png'
+                }
+                alt=""
+                size="xs"
+              />
+              <Text size="sm" weight="semibold" truncate>
+                {m.label}
+              </Text>
+              <Badge tone={m.connected ? 'success' : 'warning'}>
+                {m.connected ? 'connected' : (m.offlineReason ?? 'offline')}
+              </Badge>
+              <Text size="xs" muted>
+                {m.projectCount} projects
+                {m.activeProjects > 0 ? ` · ${m.activeProjects} active` : ''}
+              </Text>
+            </Row>
+          ))}
+        </Row>
+      </Stack>
 
       <Stack gap="sm">
         <Row justify="between" align="center">

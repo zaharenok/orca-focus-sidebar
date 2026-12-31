@@ -82,7 +82,8 @@ export default defineCheck({
             status: { state: 'inactive', unread: false, terminalCount: 0, lastActivityAt: now - 400 * DAY }
           }
         ],
-        truncated: false
+        truncated: false,
+        skippedHosts: [{ hostId: 'runtime:wsl:devbox', reason: 'offline' }]
       },
       'statusBar.update': { ok: true },
       'project.setHidden': (params: { hostId?: string; hidden: boolean }) => ({

@@ -27,9 +27,19 @@ export interface FocusSettings {
   inactiveHours: number
 }
 
+export interface MachineSummary {
+  hostId: string
+  label: string
+  connected: boolean
+  offlineReason: string | null
+  projectCount: number
+  activeProjects: number
+}
+
 export interface FocusSnapshot {
   activeProjects: ProjectSummary[]
   sleepingProjects: ProjectSummary[]
+  machines: MachineSummary[]
   settings: FocusSettings
   hiddenCount: number
   totalProjects: number
