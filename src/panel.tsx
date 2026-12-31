@@ -307,14 +307,8 @@ export default function Panel() {
           {data.machines.map((m) => (
             <ListItem
               key={m.hostId}
-              icon={
-                m.hostId.startsWith('ssh:')
-                  ? 'globe'
-                  : m.hostId.startsWith('runtime:')
-                    ? 'plug'
-                    : 'terminal'
-              }
-              title={m.label}
+              icon={machineIcon(m.hostId)}
+              title={m.hostId === 'local' ? undefined : m.label}
             >
               <Row gap="xs" align="center">
                 <Badge tone={m.connected ? 'success' : 'warning'}>
