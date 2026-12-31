@@ -8,9 +8,9 @@ If your Orca sidebar has grown into a wall of projects nobody has touched for we
 
 - **Auto-hide** — projects with no active agent, no unread threads and no recent activity are hidden from the left sidebar automatically, exactly like Orca's own *Hide Project*.
 - **Auto-show** — the moment something happens in a hidden project (an agent starts, a thread gets unread), it comes back on its own.
-- **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group. Project names are set larger and bold so the list reads at a glance.
-- **Machines at a glance** — a strip under the controls shows every machine (this Mac, SSH hosts, paired runtimes) with a `connected`/`offline` badge and per-machine project counts.
-- **Project icons** — each project row carries its machine's icon from Orca's own set: `terminal` for this Mac, `globe` for SSH machines, `plug` for paired runtimes. Clicking a project's name opens its most relevant workspace.
+- **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group. Project names are set larger and bold so the list reads at a glance, and clicking one opens its most relevant workspace.
+- **Machine groups, like the left sidebar** — inside each section projects sit under their machine's header (`Local`, `VPS`, …) with the machine's icon from Orca's own set (`terminal`/`globe`/`plug`), and remote workspaces are labelled the way Orca labels them: `main · VPS`.
+- **Machines at a glance** — a strip under the controls shows every machine (this Mac, SSH hosts) with a `connected`/`offline` badge and per-machine project counts.
 - **Status bar + commands** — a `Focus` status-bar counter and three Command Palette commands, so you never have to open the panel for the common moves.
 
 ## Install
@@ -68,6 +68,10 @@ The plugin asks for exactly what it needs, and Orca shows the full list before i
 | Trusted worker | Run its own Node.js process on the Orca host. |
 
 Nothing leaves your machine; there is no network access and no telemetry.
+
+## Limitations
+
+Orca's plugin API does not expose **paired environments** (a remote Orca runtime paired through *Environments*): `project.list` and `workspace.list` explicitly skip them — *"Workspaces on other paired computers are not listed"* — and the local Agent Session History contains no sessions from them. A machine group that Orca's own sidebar shows from such an environment will not appear in this panel until Orca publishes an API for it. Local, SSH and WSL machines are fully covered.
 
 ## Development
 

@@ -2,6 +2,7 @@ export interface WorkspaceSummary {
   id: string
   name: string
   branch: string | null
+  hostId: string | null
   state: 'working' | 'permission' | 'done' | 'active' | 'inactive'
   unread: boolean
   terminalCount: number

@@ -77,6 +77,7 @@ export default function activate(orca: OrcaWorkerApi): () => void {
         id: ws.id,
         name: ws.name,
         branch: ws.branch,
+        hostId: ws.hostId,
         state,
         unread: ws.status?.unread ?? false,
         terminalCount: ws.status?.terminalCount ?? 0,
