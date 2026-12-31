@@ -266,7 +266,7 @@ export default function Panel() {
         </Row>
         <Row gap="md" wrap align="center">
           {data.machines.map((m) => (
-            <Row key={m.hostId} gap="xs" align="center">
+            <Row key={m.hostId} gap="xs" align="center" wrap>
               <Image
                 src={
                   m.hostId.startsWith('ssh:')
@@ -278,7 +278,7 @@ export default function Panel() {
                 alt=""
                 size="xs"
               />
-              <Text size="sm" weight="semibold" truncate>
+              <Text size="sm" weight="semibold">
                 {m.label}
               </Text>
               <Badge tone={m.connected ? 'success' : 'warning'}>

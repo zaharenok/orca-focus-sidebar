@@ -8,7 +8,9 @@ If your Orca sidebar has grown into a wall of projects nobody has touched for we
 
 - **Auto-hide** — projects with no active agent, no unread threads and no recent activity are hidden from the left sidebar automatically, exactly like Orca's own *Hide Project*.
 - **Auto-show** — the moment something happens in a hidden project (an agent starts, a thread gets unread), it comes back on its own.
-- **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group.
+- **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group. Project names are set larger and bold so the list reads at a glance.
+- **Machines at a glance** — a strip under the controls shows every machine (this Mac, SSH hosts, paired runtimes) with a `connected`/`offline` badge and per-machine project counts.
+- **Project icons** — each project row carries its machine's icon: a monitor for this Mac, a globe for SSH machines, a server stack for paired runtimes.
 - **Status bar + commands** — a `Focus` status-bar counter and three Command Palette commands, so you never have to open the panel for the common moves.
 
 ## Install
@@ -23,7 +25,7 @@ Orca asks for approval before a plugin that runs code may start — review the l
 orca plugin install zaharenok/orca-focus-sidebar --approve ap1-…
 ```
 
-Requires Orca with plugin support (Host API 1.9+ for hiding projects programmatically). Already-running installs keep working across updates.
+Requires Orca with plugin support (Host API 1.9+ for hiding projects programmatically). Installs track release tags (`vX.Y.Z`), so `orca plugin update zaharenok.focus-sidebar` moves you to the newest release.
 
 ## How it works
 
