@@ -129,7 +129,7 @@ function machineIcon(hostId: string | null): IconName {
   const id = hostId ?? ''
   if (id.startsWith('ssh:')) return 'globe'
   if (id.startsWith('runtime:')) return 'plug'
-  return 'terminal'
+  return 'database'
 }
 
 const THREAD_TONE: Record<ThreadSummary['state'], Tone> = {
@@ -162,7 +162,7 @@ function ThreadRow({ thread }: { thread: ThreadSummary }) {
       description={description}
       onPress={() => openWorkspace({ id: thread.workspaceId })}
     >
-      <Row gap="xs" align="center">
+      <Row gap="sm" align="center">
         <Badge tone={THREAD_TONE[thread.state]}>{THREAD_LABEL[thread.state]}</Badge>
         <Text muted size="xs">
           <RelativeTime at={thread.updatedAt} />
@@ -237,8 +237,14 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
                     ? ws.hostId.slice(8)
                     : ws.hostId
                 : null
-            const description =
-              ws.branch && machine ? `${ws.branch} · ${machine}` : ws.branch || machine || undefined
+            const branchLine = ws.branch && ws.branch !== ws.name ? ws.branch : null
+            const description = branchLine
+              ? machine
+                ? `${branchLine} · ${machine}`
+                : branchLine
+              : machine
+                ? machine
+                : undefined
             return (
               <ListItem
                 key={ws.id}
@@ -247,7 +253,7 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
                 icon={machineIcon(ws.hostId)}
                 onPress={() => openWorkspace(ws)}
               >
-                <Row gap="xs" align="center">
+                <Row gap="sm" align="center">
                   <Badge tone={wsTone(ws)}>{wsLabel(ws)}</Badge>
                   {ws.lastActivityAt != null ? (
                     <Text muted size="xs">
