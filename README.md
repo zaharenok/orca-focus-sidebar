@@ -78,12 +78,20 @@ orca plugin dev watch .  # load this folder as a dev plugin, stream logs, hot-re
 
 There is no build step: Orca transpiles `src/worker.ts` and `src/panel.tsx` when it loads them. `src/protocol.ts` types the requests both sides speak.
 
+To publish a change: commit, `git push`, then
+
+```sh
+orca plugin update zaharenok.focus-sidebar
+```
+
+The installed plugin tracks the repository's default branch, so updates arrive from GitHub like any other plugin.
+
 Orca names the publisher from where the plugin is installed from (the GitHub owner for a repository install). Plugin authoring reference: https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md
 
 ## Uninstall
 
 ```sh
-orca plugin uninstall zaharenok.orca-focus-sidebar
+orca plugin uninstall zaharenok.focus-sidebar
 ```
 
 Hidden projects stay hidden after uninstall — run *Show all* (or use Orca's **Hidden projects** list) before removing it if you want them back first.
