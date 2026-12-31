@@ -19,10 +19,11 @@ import {
   Stack,
   Switch,
   Text,
+  type IconName,
   type Tone,
   type PanelContext
 } from 'orca'
-import type { FocusSnapshot, MachineSummary, ProjectSummary, WorkspaceSummary } from './protocol'
+import type { FocusSnapshot, ProjectSummary, WorkspaceSummary } from './protocol'
 
 const snapshot = atom<FocusSnapshot | null>(null)
 const busy = atom(false)
@@ -123,6 +124,14 @@ function wsLabel(ws: WorkspaceSummary): string {
   return 'idle'
 }
 
+/** Icon for the machine a host id names — local Mac, SSH host or paired runtime. */
+function machineIcon(hostId: string | null): IconName {
+  const id = hostId ?? ''
+  if (id.startsWith('ssh:')) return 'globe'
+  if (id.startsWith('runtime:')) return 'plug'
+  return 'terminal'
+}
+
 /** Traffic light for a project: red needs you, blue running, yellow unread, green ready. */
 function projStatus(proj: ProjectSummary): { tone: Tone; label: string } {
   if (proj.workspaces.some((w) => w.state === 'permission')) {
@@ -136,66 +145,6 @@ function projStatus(proj: ProjectSummary): { tone: Tone; label: string } {
   return { tone: 'neutral', label: 'idle' }
 }
 
-/** Splits an already activity-sorted project list into machine groups, machines in sidebar order
- *  (Local first), so each section reads like Orca's left sidebar. */
-function groupByMachine(
-  projects: ProjectSummary[],
-  machines: MachineSummary[]
-): Array<{ machine: MachineSummary; projects: ProjectSummary[] }> {
-  const byHost = new Map<string, ProjectSummary[]>()
-  for (const proj of projects) {
-    const key = proj.hostId && proj.hostId !== 'local' ? proj.hostId : 'local'
-    const bucket = byHost.get(key)
-    if (bucket) bucket.push(proj)
-    else byHost.set(key, [proj])
-  }
-  const groups: Array<{ machine: MachineSummary; projects: ProjectSummary[] }> = []
-  for (const machine of machines) {
-    const bucket = byHost.get(machine.hostId)
-    if (bucket && bucket.length > 0) {
-      groups.push({ machine, projects: bucket })
-      byHost.delete(machine.hostId)
-    }
-  }
-  for (const [hostId, bucket] of byHost) {
-    groups.push({
-      machine: {
-        hostId,
-        label: hostId,
-        connected: true,
-        offlineReason: null,
-        projectCount: bucket.length,
-        activeProjects: 0
-      },
-      projects: bucket
-    })
-  }
-  return groups
-}
-
-function MachineHeader({ machine, count }: { machine: MachineSummary; count: number }) {
-  return (
-    <Row gap="xs" align="center">
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={
-          machine.hostId.startsWith('ssh:')
-            ? 'globe'
-            : machine.hostId.startsWith('runtime:')
-              ? 'plug'
-              : 'terminal'
-        }
-      >
-        {machine.label}
-      </Button>
-      <Text size="xs" muted>
-        {count}
-      </Text>
-    </Row>
-  )
-}
-
 function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }) {
   const status = projStatus(proj)
   return (
@@ -206,6 +155,7 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
             <Button
               variant="ghost"
               size="md"
+              icon={machineIcon(proj.hostId)}
               tooltip={`Open ${proj.name}`}
               disabled={isBusy}
               onPress={() => openWorkspace(proj.workspaces[0])}
@@ -213,9 +163,9 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
               {proj.name}
             </Button>
           ) : (
-            <Text weight="semibold" size="md" truncate>
+            <Button variant="ghost" size="md" icon={machineIcon(proj.hostId)}>
               {proj.name}
-            </Text>
+            </Button>
           )}
           <Badge tone={status.tone}>{status.label}</Badge>
           {proj.hidden ? <Badge tone="warning">hidden</Badge> : null}
@@ -248,7 +198,7 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
                 key={ws.id}
                 title={ws.name}
                 description={description}
-                icon={ws.state === 'working' || ws.state === 'permission' ? 'agent' : 'branch'}
+                icon={machineIcon(ws.hostId)}
                 onPress={() => openWorkspace(ws)}
               >
                 <Row gap="xs" align="center">
@@ -393,18 +343,13 @@ export default function Panel() {
             description="Projects with running agents, unread threads, or recent activity appear here."
           />
         ) : (
-          <Stack gap="md">
-            {groupByMachine(data.activeProjects, data.machines).map((group) => (
-              <Stack key={group.machine.hostId} gap="sm">
-                <MachineHeader machine={group.machine} count={group.projects.length} />
-                {group.projects.map((proj) => (
-                  <ProjectCard
-                    key={`${proj.hostId ?? 'local'}::${proj.id}`}
-                    proj={proj}
-                    isBusy={isBusy}
-                  />
-                ))}
-              </Stack>
+          <Stack gap="sm">
+            {data.activeProjects.map((proj) => (
+              <ProjectCard
+                key={`${proj.hostId ?? 'local'}::${proj.id}`}
+                proj={proj}
+                isBusy={isBusy}
+              />
             ))}
           </Stack>
         )}
@@ -424,18 +369,13 @@ export default function Panel() {
             No sleeping projects.
           </Text>
         ) : (
-          <Stack gap="md">
-            {groupByMachine(data.sleepingProjects, data.machines).map((group) => (
-              <Stack key={group.machine.hostId} gap="sm">
-                <MachineHeader machine={group.machine} count={group.projects.length} />
-                {group.projects.map((proj) => (
-                  <ProjectCard
-                    key={`${proj.hostId ?? 'local'}::${proj.id}`}
-                    proj={proj}
-                    isBusy={isBusy}
-                  />
-                ))}
-              </Stack>
+          <Stack gap="sm">
+            {data.sleepingProjects.map((proj) => (
+              <ProjectCard
+                key={`${proj.hostId ?? 'local'}::${proj.id}`}
+                proj={proj}
+                isBusy={isBusy}
+              />
             ))}
           </Stack>
         )}
