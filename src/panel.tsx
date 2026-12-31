@@ -19,6 +19,7 @@ import {
   Stack,
   Switch,
   Text,
+  type Tone,
   type PanelContext
 } from 'orca'
 import type { FocusSnapshot, MachineSummary, ProjectSummary, WorkspaceSummary } from './protocol'
@@ -105,10 +106,11 @@ async function openWorkspace(ws: WorkspaceSummary): Promise<void> {
   await plugin.request('workspace.open', { workspaceId: ws.id })
 }
 
-function wsTone(ws: WorkspaceSummary): 'accent' | 'warning' | 'success' | 'neutral' {
-  if (ws.state === 'permission') return 'warning'
-  if (ws.state === 'working' || ws.unread) return 'accent'
-  if (ws.state === 'active') return 'success'
+function wsTone(ws: WorkspaceSummary): Tone {
+  if (ws.state === 'permission') return 'danger'
+  if (ws.state === 'working') return 'accent'
+  if (ws.unread) return 'warning'
+  if (ws.state === 'done' || ws.state === 'active') return 'success'
   return 'neutral'
 }
 
@@ -116,8 +118,22 @@ function wsLabel(ws: WorkspaceSummary): string {
   if (ws.state === 'permission') return 'needs input'
   if (ws.state === 'working') return 'working'
   if (ws.unread) return 'unread'
+  if (ws.state === 'done') return 'done'
   if (ws.state === 'active') return 'active'
   return 'idle'
+}
+
+/** Traffic light for a project: red needs you, blue running, yellow unread, green ready. */
+function projStatus(proj: ProjectSummary): { tone: Tone; label: string } {
+  if (proj.workspaces.some((w) => w.state === 'permission')) {
+    return { tone: 'danger', label: 'needs input' }
+  }
+  if (proj.workspaces.some((w) => w.state === 'working')) return { tone: 'accent', label: 'working' }
+  if (proj.workspaces.some((w) => w.unread)) return { tone: 'warning', label: 'unread' }
+  if (proj.workspaces.some((w) => w.state === 'done' || w.state === 'active')) {
+    return { tone: 'success', label: 'ready' }
+  }
+  return { tone: 'neutral', label: 'idle' }
 }
 
 /** Splits an already activity-sorted project list into machine groups, machines in sidebar order
@@ -181,6 +197,7 @@ function MachineHeader({ machine, count }: { machine: MachineSummary; count: num
 }
 
 function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }) {
+  const status = projStatus(proj)
   return (
     <Stack gap="xs">
       <Row justify="between" align="center" gap="xs">
@@ -200,6 +217,7 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
               {proj.name}
             </Text>
           )}
+          <Badge tone={status.tone}>{status.label}</Badge>
           {proj.hidden ? <Badge tone="warning">hidden</Badge> : null}
         </Row>
         <Button

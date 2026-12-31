@@ -10,6 +10,7 @@ If your Orca sidebar has grown into a wall of projects nobody has touched for we
 - **Auto-show** — the moment something happens in a hidden project (an agent starts, a thread gets unread), it comes back on its own.
 - **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group. Project names are set larger and bold so the list reads at a glance, and clicking one opens its most relevant workspace.
 - **Machine groups, like the left sidebar** — inside each section projects sit under their machine's header (`Local`, `VPS`, …) with the machine's icon from Orca's own set (`terminal`/`globe`/`plug`), and remote workspaces are labelled the way Orca labels them: `main · VPS`.
+- **Status lights** — every project and workspace carries a colored state pill: green `ready` when the work is done or the agent is active, blue `working`, yellow `unread`, red `needs input`, gray `idle`.
 - **Machines at a glance** — a strip under the controls shows every machine (this Mac, SSH hosts) with a `connected`/`offline` badge and per-machine project counts.
 - **Status bar + commands** — a `Focus` status-bar counter and three Command Palette commands, so you never have to open the panel for the common moves.
 
