@@ -80,10 +80,64 @@ export default defineCheck({
             branch: null,
             hostId: null,
             status: { state: 'inactive', unread: false, terminalCount: 0, lastActivityAt: now - 400 * DAY }
+          },
+          {
+            id: 'folder:thread-demo',
+            kind: 'folder',
+            name: 'draft-thread',
+            projectId: null,
+            path: '/Users/you/.orca/threads/thread-demo',
+            branch: null,
+            hostId: null,
+            status: { state: 'working', unread: false, terminalCount: 1, lastActivityAt: now - 60_000 }
           }
         ],
         truncated: false,
         skippedHosts: [{ hostId: 'runtime:wsl:devbox', reason: 'offline' }]
+      },
+      'agent.listSessions': {
+        sessions: [
+          {
+            sessionId: 's1',
+            agent: 'omp',
+            title: 'Draft the release notes',
+            workspaceId: 'folder:thread-demo',
+            hostId: 'local',
+            branch: null,
+            createdAt: now - 3 * HOUR,
+            updatedAt: now - 60_000,
+            messageCount: 30,
+            totalTokens: 9000,
+            running: true
+          },
+          {
+            sessionId: 's2',
+            agent: 'omp',
+            title: 'Ship the checkout flow',
+            workspaceId: 'w-acme-main',
+            hostId: 'local',
+            branch: null,
+            createdAt: now - 5 * HOUR,
+            updatedAt: now - 20 * 60_000,
+            messageCount: 12,
+            totalTokens: 4000,
+            running: true
+          },
+          {
+            sessionId: 's3',
+            agent: 'omp',
+            title: 'Tidy the design tokens',
+            workspaceId: 'w-design',
+            hostId: 'local',
+            branch: 'main',
+            createdAt: now - DAY,
+            updatedAt: now - 4 * HOUR,
+            messageCount: 8,
+            totalTokens: 2500,
+            running: false
+          }
+        ],
+        truncated: false
       },
       'statusBar.update': { ok: true },
       'project.setHidden': (params: { hostId?: string; hidden: boolean }) => ({

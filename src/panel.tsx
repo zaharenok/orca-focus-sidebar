@@ -23,7 +23,7 @@ import {
   type Tone,
   type PanelContext
 } from 'orca'
-import type { FocusSnapshot, ProjectSummary, WorkspaceSummary } from './protocol'
+import type { FocusSnapshot, ProjectSummary, ThreadSummary, WorkspaceSummary } from './protocol'
 
 const snapshot = atom<FocusSnapshot | null>(null)
 const busy = atom(false)
@@ -103,7 +103,7 @@ async function toggleProjectHidden(proj: ProjectSummary): Promise<void> {
   }
 }
 
-async function openWorkspace(ws: WorkspaceSummary): Promise<void> {
+async function openWorkspace(ws: { id: string }): Promise<void> {
   await plugin.request('workspace.open', { workspaceId: ws.id })
 }
 
@@ -130,6 +130,46 @@ function machineIcon(hostId: string | null): IconName {
   if (id.startsWith('ssh:')) return 'globe'
   if (id.startsWith('runtime:')) return 'plug'
   return 'terminal'
+}
+
+const THREAD_TONE: Record<ThreadSummary['state'], Tone> = {
+  permission: 'danger',
+  working: 'accent',
+  done: 'success',
+  idle: 'neutral'
+}
+
+const THREAD_LABEL: Record<ThreadSummary['state'], string> = {
+  permission: 'needs input',
+  working: 'working',
+  done: 'done',
+  idle: 'idle'
+}
+
+function ThreadRow({ thread }: { thread: ThreadSummary }) {
+  const remote = thread.hostLabel !== 'Local'
+  const description = thread.branch
+    ? remote
+      ? `${thread.branch} · ${thread.hostLabel}`
+      : thread.branch
+    : remote
+      ? thread.hostLabel
+      : undefined
+  return (
+    <ListItem
+      icon={machineIcon(thread.hostId)}
+      title={thread.title}
+      description={description}
+      onPress={() => openWorkspace({ id: thread.workspaceId })}
+    >
+      <Row gap="xs" align="center">
+        <Badge tone={THREAD_TONE[thread.state]}>{THREAD_LABEL[thread.state]}</Badge>
+        <Text muted size="xs">
+          <RelativeTime at={thread.updatedAt} />
+        </Text>
+      </Row>
+    </ListItem>
+  )
 }
 
 /** Traffic light for a project: red needs you, blue running, yellow unread, green ready. */
@@ -180,7 +220,13 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
         </Button>
       </Row>
 
-      {proj.workspaces.length > 0 ? (
+      {proj.threads.length > 0 ? (
+        <List label={proj.name}>
+          {proj.threads.map((thread) => (
+            <ThreadRow key={thread.workspaceId} thread={thread} />
+          ))}
+        </List>
+      ) : proj.workspaces.length > 0 ? (
         <List label={proj.name}>
           {proj.workspaces.map((ws) => {
             const machine =
@@ -323,6 +369,20 @@ export default function Panel() {
           ))}
         </List>
       </Stack>
+
+      {data.looseThreads.length > 0 ? (
+        <Stack gap="xs">
+          <Row justify="between" align="center">
+            <Heading level={3}>Threads</Heading>
+            <Badge tone="accent">{String(data.looseThreads.length)}</Badge>
+          </Row>
+          <List label="Threads">
+            {data.looseThreads.map((thread) => (
+              <ThreadRow key={thread.workspaceId} thread={thread} />
+            ))}
+          </List>
+        </Stack>
+      ) : null}
 
       <Stack gap="sm">
         <Row justify="between" align="center">

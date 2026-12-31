@@ -4,6 +4,7 @@ import type {
   FocusSnapshot,
   MachineSummary,
   ProjectSummary,
+  ThreadSummary,
   WorkspaceSummary
 } from './protocol'
 
@@ -29,6 +30,43 @@ function hostLabel(hostId: string | null): string {
   if (hostId.startsWith('ssh:')) return hostId.slice(4)
   if (hostId.startsWith('runtime:')) return hostId.slice(8)
   return hostId
+}
+
+type SessionRow = {
+  title: string | null
+  agent: string | null
+  running: boolean
+  updatedAt: number
+  branch: string | null
+  hostId: string
+  workspaceId: string | null
+}
+
+type WorkspaceStatus = 'working' | 'permission' | 'done' | 'active' | 'inactive'
+
+function threadStateOf(status: WorkspaceStatus | undefined, running: boolean, hasSession: boolean): ThreadSummary['state'] {
+  if (status === 'permission') return 'permission'
+  if (running || status === 'working') return 'working'
+  if (hasSession || status === 'done' || status === 'active') return 'done'
+  return 'idle'
+}
+
+function toThread(
+  session: SessionRow,
+  status: { state: WorkspaceStatus; lastActivityAt: number | null } | undefined
+): ThreadSummary {
+  const running = Boolean(session.running)
+  return {
+    workspaceId: session.workspaceId ?? '',
+    title: session.title?.trim() || 'Untitled thread',
+    agent: session.agent,
+    running,
+    updatedAt: session.updatedAt,
+    branch: session.branch,
+    hostId: session.hostId,
+    hostLabel: hostLabel(session.hostId),
+    state: threadStateOf(status?.state, running, true)
+  }
 }
 
 function isWorkspaceActiveNow(ws: {
@@ -59,11 +97,13 @@ export default function activate(orca: OrcaWorkerApi): () => void {
   }
 
   async function buildSnapshot(): Promise<FocusSnapshot> {
-    const [settings, projectRes, wsRes] = await Promise.all([
+    const [settings, projectRes, wsRes, sessionsRes] = await Promise.all([
       readSettings(),
       orca.host.call('project.list'),
-      orca.host.call('workspace.list', { includeStatus: true })
+      orca.host.call('workspace.list', { includeStatus: true }),
+      orca.host.call('agent.listSessions', { limit: 200 }).catch(() => null)
     ])
+    const sessions = sessionsRes?.sessions ?? []
 
     const now = Date.now()
     const thresholdMs = settings.inactiveHours * 3600_000
@@ -88,6 +128,47 @@ export default function activate(orca: OrcaWorkerApi): () => void {
       if (list) list.push(summary)
       else wsByProject.set(key, [summary])
     }
+
+    const wsStatusById = new Map<
+      string,
+      { state: WorkspaceStatus; lastActivityAt: number | null }
+    >()
+    for (const w of wsRes.workspaces) {
+      if (w.status) wsStatusById.set(w.id, { state: w.status.state, lastActivityAt: w.status.lastActivityAt })
+    }
+
+    const sessionsByWs = new Map<string, SessionRow[]>()
+    for (const s of sessions as SessionRow[]) {
+      if (!s.workspaceId) continue
+      if (!s.running && (thresholdMs <= 0 || now - s.updatedAt > thresholdMs)) continue
+      const list = sessionsByWs.get(s.workspaceId)
+      if (list) list.push(s)
+      else sessionsByWs.set(s.workspaceId, [s])
+    }
+
+    const looseThreads: ThreadSummary[] = []
+    for (const w of wsRes.workspaces) {
+      if (w.projectId) continue
+      const status = wsStatusById.get(w.id)
+      const session = sessionsByWs.get(w.id)?.[0]
+      if (session) {
+        looseThreads.push(toThread(session, status))
+      } else {
+        const running = status?.state === 'working' || status?.state === 'permission'
+        looseThreads.push({
+          workspaceId: w.id,
+          title: w.name,
+          agent: null,
+          running,
+          updatedAt: status?.lastActivityAt ?? now,
+          branch: w.branch,
+          hostId: w.hostId,
+          hostLabel: hostLabel(w.hostId),
+          state: threadStateOf(status?.state, running, false)
+        })
+      }
+    }
+    looseThreads.sort((a, b) => Number(b.running) - Number(a.running) || b.updatedAt - a.updatedAt)
 
     const activeProjects: ProjectSummary[] = []
     const sleepingProjects: ProjectSummary[] = []
@@ -124,6 +205,14 @@ export default function activate(orca: OrcaWorkerApi): () => void {
       const hidden = Boolean(proj.hidden)
       if (hidden) hiddenCount += 1
 
+      const threads: ThreadSummary[] = []
+      for (const w of workspaces) {
+        for (const s of sessionsByWs.get(w.id) ?? []) {
+          threads.push(toThread(s, wsStatusById.get(w.id)))
+        }
+      }
+      threads.sort((a, b) => b.updatedAt - a.updatedAt)
+
       const summary: ProjectSummary = {
         id: proj.id,
         name: proj.name,
@@ -133,7 +222,8 @@ export default function activate(orca: OrcaWorkerApi): () => void {
         isActive,
         hasUrgent,
         lastActivityAt,
-        workspaces
+        workspaces,
+        threads: threads.slice(0, 5)
       }
 
       if (isActive) activeProjects.push(summary)
@@ -187,6 +277,7 @@ export default function activate(orca: OrcaWorkerApi): () => void {
     return {
       activeProjects,
       sleepingProjects,
+      looseThreads,
       machines,
       settings,
       hiddenCount,

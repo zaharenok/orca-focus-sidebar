@@ -9,6 +9,7 @@ If your Orca sidebar has grown into a wall of projects nobody has touched for we
 - **Auto-hide** — projects with no active agent, no unread threads and no recent activity are hidden from the left sidebar automatically, exactly like Orca's own *Hide Project*.
 - **Auto-show** — the moment something happens in a hidden project (an agent starts, a thread gets unread), it comes back on its own.
 - **Focus Sidebar panel** — a right-side panel with *Active & Recent* on top (running agents and unread threads first, then recency) and every sleepy project collapsed into one **Sleeping** group. Project names are set larger and bold so the list reads at a glance, and clicking one opens its most relevant workspace.
+- **Threads, like the sidebar** — every project lists its live and recent agent threads by title, with the same state lights, and threads that belong to no project (a session living outside any branch) get their own **Threads** section at the top of the panel — so they are visible too. Click a thread to open its workspace.
 - **Machine icons, like the left sidebar** — every project and workspace carries a small machine glyph from Orca's own set (`terminal`/`globe`/`plug`) instead of spelled-out host names, and remote workspaces read the way Orca labels them: `main · VPS`.
 - **Status lights** — every project and workspace carries a colored state pill: green `ready` when the work is done or the agent is active, blue `working`, yellow `unread`, red `needs input`, gray `idle`.
 - **Machines at a glance** — a strip under the controls shows every machine (this Mac, SSH hosts) with a `connected`/`offline` badge and per-machine project counts.
@@ -64,6 +65,7 @@ The plugin asks for exactly what it needs, and Orca shows the full list before i
 | Capability | Why |
 | --- | --- |
 | `workspace:read`, `agent:read` | Read your projects, workspaces and agent status; get notified when they change. |
+| `history:read` | Read Agent Session History for thread titles, running state and recency. |
 | `workspace:write` | Hide/show projects in the sidebar (`project.setHidden`), open workspaces (`workspace.open`). |
 | `settings:own`, `storage:own` | Store its own settings (threshold, auto-hide). |
 | Trusted worker | Run its own Node.js process on the Orca host. |
@@ -73,6 +75,8 @@ Nothing leaves your machine; there is no network access and no telemetry.
 ## Limitations
 
 Orca's plugin API does not expose **paired environments** (a remote Orca runtime paired through *Environments*): `project.list` and `workspace.list` explicitly skip them — *"Workspaces on other paired computers are not listed"* — and the local Agent Session History contains no sessions from them. A machine group that Orca's own sidebar shows from such an environment will not appear in this panel until Orca publishes an API for it. Local, SSH and WSL machines are fully covered.
+
+Thread titles come from Orca's Agent Session History (Settings → Agent Session History); with it switched off the panel falls back to workspace names.
 
 ## Development
 

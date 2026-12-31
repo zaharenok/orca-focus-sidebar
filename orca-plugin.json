@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "focus-sidebar",
   "name": "Focus Sidebar",
-  "version":"0.5.1",
+  "version":"0.6.0",
   "description": "Auto-hides sleeping projects in Orca's sidebar and provides an activity-sorted Focus Sidebar panel.",
   "engines": {
     "orca": ">=1.4.290"
@@ -77,7 +77,8 @@
     { "kind": "storage:own" },
     { "kind": "settings:own" },
     { "kind": "workspace:read" },
-    { "kind": "workspace:write" },
-    { "kind": "agent:read" }
+      { "kind": "workspace:write" },
+      { "kind": "agent:read" },
+      { "kind": "history:read" }
   ]
 }

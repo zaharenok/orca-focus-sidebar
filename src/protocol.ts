@@ -10,6 +10,18 @@ export interface WorkspaceSummary {
   isActiveNow: boolean
 }
 
+export interface ThreadSummary {
+  workspaceId: string
+  title: string
+  agent: string | null
+  running: boolean
+  updatedAt: number
+  branch: string | null
+  hostId: string | null
+  hostLabel: string
+  state: 'permission' | 'working' | 'done' | 'idle'
+}
+
 export interface ProjectSummary {
   id: string
   name: string
@@ -20,6 +32,7 @@ export interface ProjectSummary {
   hasUrgent: boolean
   lastActivityAt: number | null
   workspaces: WorkspaceSummary[]
+  threads: ThreadSummary[]
 }
 
 export interface FocusSettings {
@@ -40,6 +53,7 @@ export interface MachineSummary {
 export interface FocusSnapshot {
   activeProjects: ProjectSummary[]
   sleepingProjects: ProjectSummary[]
+  looseThreads: ThreadSummary[]
   machines: MachineSummary[]
   settings: FocusSettings
   hiddenCount: number
