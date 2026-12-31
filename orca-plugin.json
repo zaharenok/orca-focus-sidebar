@@ -1,0 +1,83 @@
+{
+  "manifestVersion": 2,
+  "id": "focus-sidebar",
+  "name": "Focus Sidebar",
+  "version": "0.1.0",
+  "description": "Auto-hides sleeping projects in Orca's sidebar and provides an activity-sorted Focus Sidebar panel.",
+  "engines": {
+    "orca": ">=1.4.290"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "focus-sidebar",
+        "title": "Focus Sidebar",
+        "icon": "filter",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "focus-sidebar.hideSleeping",
+        "title": "Focus Sidebar: Hide Sleeping Projects"
+      },
+      {
+        "id": "focus-sidebar.showAll",
+        "title": "Focus Sidebar: Show All Projects"
+      },
+      {
+        "id": "focus-sidebar.toggleAutoHide",
+        "title": "Focus Sidebar: Toggle Auto-Hide Sleeping Projects"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "focus-status",
+        "text": "Focus",
+        "icon": "filter",
+        "command": "focus-sidebar.toggleAutoHide",
+        "tooltip": "Toggle auto-hiding sleeping projects in the sidebar"
+      }
+    ],
+    "events": [
+      { "on": "agent.status.changed" },
+      { "on": "workspace.created" },
+      { "on": "workspace.removed" },
+      { "on": "workspace.changed" }
+    ],
+    "settings": [
+      {
+        "key": "autoHide",
+        "type": "boolean",
+        "default": false,
+        "title": "Auto-hide sleeping projects",
+        "description": "Automatically hide projects with no active or recent workspaces from the left sidebar."
+      },
+      {
+        "key": "autoUnhide",
+        "type": "boolean",
+        "default": true,
+        "title": "Auto-show when active",
+        "description": "Automatically unhide a hidden project when a workspace becomes active again."
+      },
+      {
+        "key": "inactiveHours",
+        "type": "number",
+        "default": 24,
+        "title": "Inactivity threshold (hours)",
+        "description": "Hours without activity before a project is considered sleeping. Set to 0 to consider only live/unread workspaces as active."
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "agent:read" }
+  ]
+}
