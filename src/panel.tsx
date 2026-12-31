@@ -223,7 +223,7 @@ function ProjectCard({ proj, isBusy }: { proj: ProjectSummary; isBusy: boolean }
       {proj.threads.length > 0 ? (
         <List label={proj.name}>
           {proj.threads.map((thread) => (
-            <ThreadRow key={thread.workspaceId} thread={thread} />
+            <ThreadRow key={thread.sessionId} thread={thread} />
           ))}
         </List>
       ) : proj.workspaces.length > 0 ? (
@@ -378,7 +378,7 @@ export default function Panel() {
           </Row>
           <List label="Threads">
             {data.looseThreads.map((thread) => (
-              <ThreadRow key={thread.workspaceId} thread={thread} />
+              <ThreadRow key={thread.sessionId} thread={thread} />
             ))}
           </List>
         </Stack>

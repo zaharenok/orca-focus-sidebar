@@ -11,6 +11,7 @@ export interface WorkspaceSummary {
 }
 
 export interface ThreadSummary {
+  sessionId: string
   workspaceId: string
   title: string
   agent: string | null

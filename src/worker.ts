@@ -33,6 +33,7 @@ function hostLabel(hostId: string | null): string {
 }
 
 type SessionRow = {
+  sessionId?: string | null
   title: string | null
   agent: string | null
   running: boolean
@@ -57,6 +58,7 @@ function toThread(
 ): ThreadSummary {
   const running = Boolean(session.running)
   return {
+    sessionId: session.sessionId ?? session.workspaceId ?? '',
     workspaceId: session.workspaceId ?? '',
     title: session.title?.trim() || 'Untitled thread',
     agent: session.agent,
@@ -156,6 +158,7 @@ export default function activate(orca: OrcaWorkerApi): () => void {
       } else {
         const running = status?.state === 'working' || status?.state === 'permission'
         looseThreads.push({
+          sessionId: w.id,
           workspaceId: w.id,
           title: w.name,
           agent: null,
