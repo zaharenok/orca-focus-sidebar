@@ -86,7 +86,7 @@ To publish a change: commit, `git push`, then
 orca plugin update zaharenok.focus-sidebar
 ```
 
-The installed plugin tracks the repository's default branch, so updates arrive from GitHub like any other plugin.
+Install with `--ref main` to track the branch: every push is then one `orca plugin update` away. The plain install in [Install](#install) tracks release tags instead, so end users only get tagged releases.
 
 Orca names the publisher from where the plugin is installed from (the GitHub owner for a repository install). Plugin authoring reference: https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md
 
